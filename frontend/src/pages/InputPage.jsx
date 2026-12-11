@@ -351,9 +351,10 @@ export default function InputPage({
                 .filter((row) => row.materialName?.trim())
                 .map((row) => ({
                   ...row,
-
+                  companyName,
+                  siteName,
+                  orderDate,
                   entryId,
-
                   isReturn: row.isReturn ?? false,
 
                   price:
@@ -476,6 +477,26 @@ export default function InputPage({
 
             ];
 
+            const materialNameSuggestions = [
+              ...new Set(
+                historyRows
+                  .filter(
+                    (historyRow) =>
+                      historyRow.companyName === companyName &&
+                      historyRow.size === row.size &&
+                      historyRow.materialName &&
+                      ![
+                        "値引き",
+                        "送料",
+                        "運搬費",
+                        "諸経費",
+                        "処分費",
+                      ].includes(historyRow.materialName)
+                  )
+                  .map((historyRow) => historyRow.materialName)
+              )
+            ];
+
             const lastPriceRow =
               historyRows
                 .filter(
@@ -495,6 +516,34 @@ export default function InputPage({
                   (a, b) =>
                     new Date(b.orderDate) - new Date(a.orderDate)
                 )[0];
+
+
+            const priceMismatch = rows.some((otherRow, otherIndex) => {
+              if (index === otherIndex) return false;
+
+              if (
+                !row.materialName?.trim() ||
+                !row.size?.trim() ||
+                row.price === "" ||
+                row.price === null ||
+                row.price === undefined
+              ) {
+                return false;
+              }
+
+              if (
+                otherRow.materialName !== row.materialName ||
+                otherRow.size !== row.size ||
+                otherRow.price === "" ||
+                otherRow.price === null ||
+                otherRow.price === undefined
+              ) {
+                return false;
+              }
+
+              return parseNumber(row.price) !== parseNumber(otherRow.price);
+            });
+
 
             return (
 
@@ -560,34 +609,22 @@ export default function InputPage({
                     </div>
                   )}
 
-                  {row.materialName?.length >= 2 && (
-
-                    <datalist
-                      id={`material-list-${index}`}
-                    >
-
+                  {(row.materialName?.length >= 2 || row.size?.trim()) && (
+                    <datalist id={`material-list-${index}`}>
                       {materialSuggestions
+                        .filter((name) => {
+                          const matchesName = name.includes(row.materialName || "");
 
-                        .filter(
+                          const matchesSize =
+                            !row.size?.trim() ||
+                            materialNameSuggestions.includes(name);
 
-                          (name) =>
-
-                            name.includes(
-                              row.materialName
-                            )
-                        )
-
+                          return matchesName && matchesSize;
+                        })
                         .map((name) => (
-
-                          <option
-                            key={name}
-                            value={name}
-                          />
-
+                          <option key={name} value={name} />
                         ))}
-
                     </datalist>
-
                   )}
 
                 </div>
@@ -671,6 +708,12 @@ export default function InputPage({
                     }
                     className="w-full border rounded-xl px-2 py-2"
                   />
+
+                  {priceMismatch && (
+                    <div className="text-red-600 text-xs font-bold mt-1">
+                      ⚠ 同じ材料・型番の単価が違います
+                    </div>
+                  )}
                 </div>
 
                 <div className="p-1">
