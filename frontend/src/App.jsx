@@ -105,6 +105,9 @@ export default function App() {
   const [tab, setTab] =
     useState("入力");
 
+  const [editingEntry, setEditingEntry] =
+    useState(null);
+
   // =========================
   // 会社名
   // =========================
@@ -182,6 +185,33 @@ export default function App() {
     );
 
   const [historyRows, setHistoryRows] = useState([]);
+
+  const startEditingEntry = (group) => {
+    setEditingEntry({
+      originalRows: group.rows,
+    });
+
+    setCompanyName(group.companyName);
+    setSiteName(group.siteName);
+    setOrderDate(group.orderDate || "");
+
+    const editRows = group.rows.map((row) => ({
+      ...row,
+      price: row.price ?? "",
+      quantity: row.quantity ?? "",
+      used: row.used ?? "",
+    }));
+
+    setRows([
+      ...editRows,
+      ...Array.from(
+        { length: Math.max(0, 30 - editRows.length) },
+        () => ({ ...EMPTY_ROW })
+      ),
+    ]);
+
+    setTab("入力");
+  };
 
   const [
 
@@ -555,6 +585,10 @@ export default function App() {
 
             orderDate={orderDate}
             setOrderDate={setOrderDate}
+
+            editingEntry={editingEntry}
+            setEditingEntry={setEditingEntry}
+            loadHistory={loadHistory}
           />
 
         )}
@@ -568,6 +602,7 @@ export default function App() {
             setHistoryRows={setHistoryRows}
             loadHistory={loadHistory}
             companyList={companyList}
+            onEditGroup={startEditingEntry}
           />
 
         )}

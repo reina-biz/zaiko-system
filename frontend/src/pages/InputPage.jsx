@@ -3,7 +3,11 @@ import {
 } from "react";
 
 
-import { saveHistory } from "../services/historyService";
+import {
+  saveHistory,
+  updateHistory,
+  deleteHistory,
+} from "../services/historyService";
 
 export default function InputPage({
   rows,
@@ -18,6 +22,9 @@ export default function InputPage({
   setSiteName,
   orderDate,
   setOrderDate,
+  editingEntry,
+  setEditingEntry,
+  loadHistory,
 }) {
 
 
@@ -344,67 +351,93 @@ export default function InputPage({
 
         <button
           onClick={async () => {
-            const entryId = crypto.randomUUID();
+            const originalRows = editingEntry?.originalRows ?? [];
+            const filledRows = rows.filter((row) => row.materialName?.trim());
 
-            const savedRows =
-              rows
-                .filter((row) => row.materialName?.trim())
-                .map((row) => ({
-                  ...row,
-                  companyName,
-                  siteName,
-                  orderDate,
-                  entryId,
-                  isReturn: row.isReturn ?? false,
+            const entryId =
+              originalRows[0]?.entryId || crypto.randomUUID();
 
-                  price:
-                    row.price === "" ? null : Number(String(row.price).replace(/,/g, "")),
+            const savedRows = filledRows.map((row) => ({
+              ...row,
+              companyName,
+              siteName,
+              orderDate,
+              entryId,
+              isReturn: row.isReturn ?? false,
+              price:
+                row.price === "" ? null : Number(String(row.price).replace(/,/g, "")),
+              quantity:
+                row.quantity === ""
+                  ? null
+                  : row.isReturn
+                    ? -Math.abs(parseNumber(row.quantity))
+                    : parseNumber(row.quantity),
+              used:
+                row.used === ""
+                  ? null
+                  : row.isReturn
+                    ? -Math.abs(parseNumber(row.used))
+                    : parseNumber(row.used),
+            }));
 
-                  quantity:
-                    row.quantity === ""
-                      ? null
-                      : row.isReturn
-                        ? -Math.abs(parseNumber(row.quantity))
-                        : parseNumber(row.quantity),
+            try {
+              if (editingEntry) {
+                const currentIds = savedRows
+                  .filter((row) => row.id)
+                  .map((row) => row.id);
 
-                  used:
-                    row.used === ""
-                      ? null
-                      : row.isReturn
-                        ? -Math.abs(parseNumber(row.used))
-                        : parseNumber(row.used),
-                }));
+                const deletedIds = originalRows
+                  .filter((row) => !currentIds.includes(row.id))
+                  .map((row) => row.id);
 
-            const insertedRows =
-              await saveHistory(savedRows);
+                for (const row of savedRows.filter((row) => row.id)) {
+                  await updateHistory(row);
+                }
 
-            if (!insertedRows || insertedRows.length !== savedRows.length) {
+                if (deletedIds.length > 0) {
+                  await deleteHistory(deletedIds);
+                }
+
+                const newRows = savedRows.filter((row) => !row.id);
+
+                if (newRows.length > 0) {
+                  const insertedRows = await saveHistory(newRows);
+                  if (!insertedRows || insertedRows.length !== newRows.length) {
+                    throw new Error("追加行の保存に失敗しました");
+                  }
+                }
+
+                setEditingEntry(null);
+                await loadHistory();
+              } else {
+                const insertedRows = await saveHistory(savedRows);
+
+                if (!insertedRows || insertedRows.length !== savedRows.length) {
+                  alert("保存に失敗しました。入力内容は残っています。");
+                  return;
+                }
+
+                setHistoryRows((prev) => [...prev, ...insertedRows]);
+              }
+
+              setRows(
+                Array.from({ length: 30 }, () => ({ ...EMPTY_ROW }))
+              );
+              setCompanyName("");
+              setSiteName("");
+              setOrderDate("");
+            } catch (error) {
+              console.error(error);
               alert("保存に失敗しました。入力内容は残っています。");
               return;
             }
 
-            setHistoryRows((prev) => [
-              ...prev,
-              ...insertedRows,
-            ]);
-
-            setRows(
-              Array.from(
-                { length: 30 },
-                () => ({
-                  ...EMPTY_ROW,
-                })
-              )
-            );
-
-            setCompanyName("");
-            setSiteName("");
-            setOrderDate("");
+            
 
           }}
           className="bg-sky-600 hover:bg-sky-700 text-white px-4 py-3 min-w-[95px] whitespace-nowrap rounded-2xl font-semibold transition"
         >
-          入力完了
+          {editingEntry ? "変更を保存" : "入力完了"}
         </button>
 
         <div className="ml-auto flex items-center justify-center rounded-2xl bg-slate-100 px-6 py-3 min-w-[300px]">

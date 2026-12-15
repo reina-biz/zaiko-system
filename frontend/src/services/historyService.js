@@ -116,6 +116,9 @@ export async function updateHistory(row) {
       quantity: row.quantity === "" ? null : Number(row.quantity),
       used: row.used === "" ? null : Number(row.used),
       note: row.note,
+      entryId: row.entryId,
+      isReturn: row.isReturn ?? false,
+
     })
     .eq("id", row.id)
     .select();

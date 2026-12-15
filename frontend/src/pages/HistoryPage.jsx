@@ -7,12 +7,11 @@ import {
 } from "../services/historyService";
 
 export default function HistoryPage({
-
   rows,
   setHistoryRows,
   loadHistory,
   companyList,
-
+  onEditGroup,
 }) {
 
   const [selectedCompany, setSelectedCompany] =
@@ -259,7 +258,7 @@ export default function HistoryPage({
   const filteredRows = editedRows.filter((row) => {
 
     if (!hasSearch) {
-      return false;
+      return true;
     }
 
     if (editingGroup && row.__groupId === editingGroup) {
@@ -344,6 +343,10 @@ export default function HistoryPage({
     return bDate.localeCompare(aDate);
   });
 
+  const displayedGroups = hasSearch
+    ? groupedRows
+    : groupedRows.slice(0, 10);
+
   console.log("rows", rows);
 
   console.log("editedRows", editedRows);
@@ -427,399 +430,368 @@ export default function HistoryPage({
 
       <div className="space-y-4">
 
-        {!hasSearch ? (
+        {displayedGroups.length === 0 ? (
+          
 
-          <div className="bg-white rounded-3xl p-10 text-center text-slate-400">
-            検索条件を入力してください
-          </div>
+            <div className="bg-white rounded-3xl p-10 text-center text-slate-400">
+              履歴がありません
+            </div>
 
-        ) : (
+          ) : (
 
-          groupedRows.map((group, index) => {
+            displayedGroups.map((group, index) => {
 
-            const isOpen =
+              const groupTotal = group.rows.reduce((total, row) => {
+                const price = Number(String(row.price ?? "").replace(/,/g, "")) || 0;
+                const quantity = Number(String(row.quantity ?? "").replace(/,/g, "")) || 0;
 
-              openIndex === index;
+                return total + price * quantity;
+              }, 0);
 
-            const isEditing =
-              editingGroup === group.__groupId;
+              const isOpen =
 
-            return (
+                openIndex === index;
 
-              <div
+              const isEditing =
+                editingGroup === group.__groupId;
 
-                key={group.__groupId}
+              return (
 
-                className="bg-white rounded-3xl shadow-sm p-6"
+                <div
 
-              >
+                  key={group.__groupId}
 
-                <div className="flex justify-between items-start">
+                  className="bg-white rounded-3xl shadow-sm p-6"
 
-                  <div>
+                >
 
-                    {isEditing ? (
+                  <div className="flex justify-between items-start">
 
-                      <>
-                        <input
-                          type="date"
-                          value={group.orderDate}
-                          onChange={(e) => {
-                            const updated = [...editedRows];
+                    <div>
 
-                            editingGroupRows.forEach((rowKey) => {
-                              const idx = updated.findIndex(
-                                (r) => getRowKey(r) === rowKey
-                              );
+                      {isEditing ? (
 
-                              if (idx !== -1) {
-                                updated[idx] = {
-                                  ...updated[idx],
-                                  orderDate: e.target.value,
-                                };
-                              }
-                            });
+                        <>
+                          <input
+                            type="date"
+                            value={group.orderDate}
+                            onChange={(e) => {
+                              const updated = [...editedRows];
 
-                            setEditedRows(updated);
-                          }}
-                          className="border rounded px-2 py-1 mb-2"
-                        />
+                              editingGroupRows.forEach((rowKey) => {
+                                const idx = updated.findIndex(
+                                  (r) => getRowKey(r) === rowKey
+                                );
 
-                        <input
-                          type="text"
-                          value={group.companyName}
-                          onChange={(e) => {
-                            const updated = [...editedRows];
+                                if (idx !== -1) {
+                                  updated[idx] = {
+                                    ...updated[idx],
+                                    orderDate: e.target.value,
+                                  };
+                                }
+                              });
 
-                            editingGroupRows.forEach((rowKey) => {
-                              const idx = updated.findIndex(
-                                (r) => getRowKey(r) === rowKey
-                              );
+                              setEditedRows(updated);
+                            }}
+                            className="border rounded px-2 py-1 mb-2"
+                          />
 
-                              if (idx !== -1) {
-                                updated[idx] = {
-                                  ...updated[idx],
-                                  companyName: e.target.value,
-                                };
-                              }
-                            });
+                          <input
+                            type="text"
+                            value={group.companyName}
+                            onChange={(e) => {
+                              const updated = [...editedRows];
 
-                            setEditedRows(updated);
-                          }}
-                          className="border rounded px-2 py-1 mb-2 w-full"
-                        />
+                              editingGroupRows.forEach((rowKey) => {
+                                const idx = updated.findIndex(
+                                  (r) => getRowKey(r) === rowKey
+                                );
 
-                        <input
-                          type="text"
-                          value={group.siteName}
-                          onChange={(e) => {
-                            const updated = [...editedRows];
+                                if (idx !== -1) {
+                                  updated[idx] = {
+                                    ...updated[idx],
+                                    companyName: e.target.value,
+                                  };
+                                }
+                              });
 
-                            editingGroupRows.forEach((rowKey) => {
-                              const idx = updated.findIndex(
-                                (r) => getRowKey(r) === rowKey
-                              );
+                              setEditedRows(updated);
+                            }}
+                            className="border rounded px-2 py-1 mb-2 w-full"
+                          />
 
-                              if (idx !== -1) {
-                                updated[idx] = {
-                                  ...updated[idx],
-                                  siteName: e.target.value,
-                                };
-                              }
-                            });
+                          <input
+                            type="text"
+                            value={group.siteName}
+                            onChange={(e) => {
+                              const updated = [...editedRows];
 
-                            setEditedRows(updated);
-                          }}
-                          className="border rounded px-2 py-1 w-full"
-                        />
+                              editingGroupRows.forEach((rowKey) => {
+                                const idx = updated.findIndex(
+                                  (r) => getRowKey(r) === rowKey
+                                );
 
-                      </>
+                                if (idx !== -1) {
+                                  updated[idx] = {
+                                    ...updated[idx],
+                                    siteName: e.target.value,
+                                  };
+                                }
+                              });
 
-                    ) : (
+                              setEditedRows(updated);
+                            }}
+                            className="border rounded px-2 py-1 w-full"
+                          />
 
-                      <>
-                        <div className="text-sm text-slate-500">
-                          {group.orderDate}
-                        </div>
+                        </>
 
-                        <div className="text-lg font-bold">
-                          {group.companyName}
-                        </div>
+                      ) : (
 
-                        <div className="text-sm text-slate-600">
-                          {group.siteName}
-                        </div>
+                        <>
+                          <div className="text-sm text-slate-500">
+                            {group.orderDate}
+                          </div>
 
-                        <div className="text-xs text-slate-400 mt-1">
-                          材料 {group.rows.length}件
-                        </div>
-                      </>
+                          <div className="text-lg font-bold">
+                            {group.companyName}
+                          </div>
 
-                    )}
+                          <div className="text-sm text-slate-600">
+                            {group.siteName}
+                          </div>
 
-                  </div>
+                          <div className="text-xs text-slate-400 mt-1">
+                            材料 {group.rows.length}件
+                          </div>
 
-                  <div className="flex gap-2">
+                          <div className="text-sm font-bold text-sky-700 mt-1">
+                            合計 {groupTotal.toLocaleString("ja-JP")}円
+                          </div>
 
-                    <button
+                        </>
 
-                      onClick={() =>
+                      )}
 
-                        setOpenIndex(
+                    </div>
+
+                    <div className="flex gap-2">
+
+                      <button
+
+                        onClick={() =>
+
+                          setOpenIndex(
+
+                            isOpen
+
+                              ? null
+
+                              : index
+
+                          )
+
+                        }
+
+                        className="bg-slate-700 text-white px-4 py-2 rounded-xl"
+
+                      >
+
+                        {
 
                           isOpen
 
-                            ? null
+                            ? "閉じる"
 
-                            : index
+                            : "詳細"
 
-                        )
+                        }
 
-                      }
+                      </button>
 
-                      className="bg-slate-700 text-white px-4 py-2 rounded-xl"
 
-                    >
+                      <button
+                        onClick={() => onEditGroup(group)}
+                        className="bg-sky-600 text-white px-4 py-2 rounded-xl"
+                      >
+                        編集
+                      </button>
 
-                      {
+                      <button
 
-                        isOpen
 
-                          ? "閉じる"
 
-                          : "詳細"
-
-                      }
-
-                    </button>
-
-                    <button
-
-                      onClick={async () => {
-
-                        if (isEditing) {
-
-                          const targetRows = editedRows.filter((row) => {
-                            const rowKey = getRowKey(row);
-
-                            return editingGroupRows.includes(rowKey);
+                        onClick={async () => {
+                          const ids = group.rows.map((r) => {
+                            console.log("row =", r);
+                            return r.id;
                           });
 
-                          const savedNewRows = [];
+                          await deleteHistory(ids);
 
-                          for (const row of targetRows) {
+                          const updatedRows =
+                            editedRows.filter(
+                              r => !group.rows.includes(r)
+                            );
 
-                            // 材料名が空の行は保存しない
-                            if (!row.materialName?.trim()) {
-                              continue;
-                            }
+                          setEditedRows(updatedRows);
+                          setHistoryRows(updatedRows);
+                        }}
 
-                            const { __groupId, __tempId, ...rowData } = row;
+                        className="bg-red-500 text-white px-4 py-2 rounded-xl"
 
-                            const saveData = {
-                              ...rowData,
-                              price:
-                                row.price === ""
-                                  ? null
-                                  : Number(row.price),
-                              quantity:
-                                row.quantity === ""
-                                  ? null
-                                  : Number(row.quantity),
-                              used:
-                                row.used === ""
-                                  ? null
-                                  : Number(row.used),
-                            };
+                      >
 
-                            if (row.id) {
+                        削除
 
-                              // 既存行 → 更新
-                              await updateHistory(saveData);
+                      </button>
 
-                            } else {
-
-                              // 新しく追加した行 → 新規保存
-                              const inserted = await saveHistory([
-                                saveData,
-                              ]);
-
-                              if (inserted?.length > 0) {
-                                savedNewRows.push(inserted[0]);
-                              }
-
-                            }
-                          }
-
-                          // 削除された行をDBから削除
-                          if (deletedIds.length > 0) {
-                            await deleteHistory(deletedIds);
-                            setDeletedIds([]);
-                          }
-
-                          // DBから最新の履歴を取得
-                          const latestRows = await getHistory();
-
-                          // 画面の履歴も最新状態にする
-                          setHistoryRows(latestRows);
-                          setEditedRows(latestRows);
-
-                          setEditingGroup(null);
-                          setEditingRows([]);
-                          setEditingGroupRows([]);
-
-                        }
-
-                        else {
-
-                          setEditingGroup(group.__groupId);
-                          setEditingRows(group.rows.map(getRowKey));
-                          setEditingGroupRows(group.rows.map(getRowKey));
-
-                        }
-
-                      }}
-
-                      className="bg-sky-600 text-white px-4 py-2 rounded-xl"
-
-                    >
-
-                      {
-
-                        isEditing
-
-                          ? "編集終了"
-
-                          : "編集"
-
-                      }
-
-                    </button>
-
-                    <button
-
-
-
-                      onClick={async () => {
-                        const ids = group.rows.map((r) => {
-                          console.log("row =", r);
-                          return r.id;
-                        });
-
-                        await deleteHistory(ids);
-
-                        const updatedRows =
-                          editedRows.filter(
-                            r => !group.rows.includes(r)
-                          );
-
-                        setEditedRows(updatedRows);
-                        setHistoryRows(updatedRows);
-                      }}
-
-                      className="bg-red-500 text-white px-4 py-2 rounded-xl"
-
-                    >
-
-                      削除
-
-                    </button>
+                    </div>
 
                   </div>
 
-                </div>
+                  {
+                    isOpen && (
 
-                {
-                  isOpen && (
+                      <div className="mt-6 space-y-2">
 
-                    <div className="mt-6 space-y-2">
+                        <div className="grid grid-cols-[40px_2fr_1.5fr_100px_100px_100px_2fr] gap-3 px-2 text-sm font-bold text-slate-500">
 
-                      <div className="grid grid-cols-[40px_2fr_1.5fr_100px_100px_100px_2fr] gap-3 px-2 text-sm font-bold text-slate-500">
+                          <div className="text-center">📋</div>
 
-                        <div className="text-center">📋</div>
+                          <div>材料名</div>
+                          <div>型番・サイズ</div>
+                          <div>単価</div>
+                          <div>注文数</div>
+                          <div>使用数</div>
+                          <div>備考</div>
 
-                        <div>材料名</div>
-                        <div>型番・サイズ</div>
-                        <div>単価</div>
-                        <div>注文数</div>
-                        <div>使用数</div>
-                        <div>備考</div>
+                        </div>
 
-                      </div>
+                        {[...group.rows]
+                          .sort((a, b) => {
+                            if (a.id && b.id) {
+                              return a.id - b.id;
+                            }
+                            return 0;
+                          })
+                          .map((row, i) => {
+                            const sizeSuggestions = [
 
-                      {[...group.rows]
-                        .sort((a, b) => {
-                          if (a.id && b.id) {
-                            return a.id - b.id;
-                          }
-                          return 0;
-                        })
-                        .map((row, i) => {
-                          const sizeSuggestions = [
+                              ...new Set(
 
-                            ...new Set(
+                                rows
+                                  .filter(
+                                    (historyRow) =>
 
-                              rows
-                                .filter(
-                                  (historyRow) =>
+                                      (!selectedCompany ||
+                                        historyRow.companyName === selectedCompany) &&
 
-                                    (!selectedCompany ||
-                                      historyRow.companyName === selectedCompany) &&
+                                      historyRow.materialName === row.materialName &&
 
-                                    historyRow.materialName === row.materialName &&
+                                      historyRow.size &&
 
-                                    historyRow.size &&
+                                      !historyRow.isReturn
+                                  )
 
-                                    !historyRow.isReturn
-                                )
+                                  .map((historyRow) => historyRow.size)
 
-                                .map((historyRow) => historyRow.size)
+                              )
 
-                            )
+                            ];
 
-                          ];
+                            return (
 
-                          return (
+                              <div
+                                key={row.id ?? `new-${i}`}
+                                className={`grid grid-cols-[40px_2fr_1.5fr_100px_100px_100px_2fr] gap-3 border rounded-xl p-3 text-sm ${row.isReturn ? "bg-red-100" : ""
+                                  }`}
+                              >
 
-                            <div
-                              key={row.id ?? `new-${i}`}
-                              className={`grid grid-cols-[40px_2fr_1.5fr_100px_100px_100px_2fr] gap-3 border rounded-xl p-3 text-sm ${row.isReturn ? "bg-red-100" : ""
-                                }`}
-                            >
+                                <div className="flex items-center justify-center">
+                                  <button
+                                    disabled={!isEditing}
+                                    onClick={() => duplicateHistoryRow(row)}
+                                    className="hover:scale-110 disabled:opacity-40"
+                                    title="この行を複製"
+                                  >
+                                    📋
+                                  </button>
 
-                              <div className="flex items-center justify-center">
-                                <button
-                                  disabled={!isEditing}
-                                  onClick={() => duplicateHistoryRow(row)}
-                                  className="hover:scale-110 disabled:opacity-40"
-                                  title="この行を複製"
-                                >
-                                  📋
-                                </button>
+                                  <button
+                                    disabled={!isEditing}
+                                    onClick={() => addHistoryRow(row)}
+                                    className="hover:scale-110 disabled:opacity-40"
+                                    title="空白行を追加"
+                                  >
+                                    ➕
+                                  </button>
+                                  <button
+                                    disabled={!isEditing}
+                                    onClick={() => deleteEditedRow(row)}
+                                    className="hover:scale-110 disabled:opacity-40"
+                                    title="この行を削除"
+                                  >
+                                    🗑️
+                                  </button>
+                                </div>
 
-                                <button
-                                  disabled={!isEditing}
-                                  onClick={() => addHistoryRow(row)}
-                                  className="hover:scale-110 disabled:opacity-40"
-                                  title="空白行を追加"
-                                >
-                                  ➕
-                                </button>
-                                <button
-                                  disabled={!isEditing}
-                                  onClick={() => deleteEditedRow(row)}
-                                  className="hover:scale-110 disabled:opacity-40"
-                                  title="この行を削除"
-                                >
-                                  🗑️
-                                </button>
-                              </div>
+                                <div className="flex flex-col">
 
-                              <div className="flex flex-col">
+                                  <input
+                                    list={`history-material-list-${i}`}
+                                    value={row.materialName || ""}
+                                    disabled={!isEditing}
+                                    onChange={(e) => {
+
+                                      const updated = [...editedRows];
+
+                                      const targetIndex =
+                                        editedRows.indexOf(row);
+
+                                      updated[targetIndex] = {
+
+                                        ...updated[targetIndex],
+
+                                        materialName:
+                                          e.target.value,
+
+                                      };
+
+                                      setEditedRows(updated);
+
+                                    }}
+                                    className="border rounded px-2 py-1"
+                                  />
+
+                                  {row.materialName?.length >= 2 && (
+                                    <datalist id={`history-material-list-${i}`}>
+                                      {materialSuggestions
+                                        .filter((name) =>
+                                          name.includes(row.materialName)
+                                        )
+                                        .map((name) => (
+                                          <option
+                                            key={name}
+                                            value={name}
+                                          />
+                                        ))}
+                                    </datalist>
+                                  )}
+
+                                  {row.isReturn && (
+                                    <div className="text-red-600 text-xs font-bold mt-1">
+                                      【返品】
+                                    </div>
+                                  )}
+
+                                </div>
 
                                 <input
-                                  list={`history-material-list-${i}`}
-                                  value={row.materialName || ""}
+                                  list={`history-size-list-${i}`}
+                                  value={row.size || ""}
+
+
                                   disabled={!isEditing}
                                   onChange={(e) => {
 
@@ -832,7 +804,7 @@ export default function HistoryPage({
 
                                       ...updated[targetIndex],
 
-                                      materialName:
+                                      size:
                                         e.target.value,
 
                                     };
@@ -843,194 +815,141 @@ export default function HistoryPage({
                                   className="border rounded px-2 py-1"
                                 />
 
-                                {row.materialName?.length >= 2 && (
-                                  <datalist id={`history-material-list-${i}`}>
-                                    {materialSuggestions
-                                      .filter((name) =>
-                                        name.includes(row.materialName)
+                                {row.materialName && (
+                                  <datalist id={`history-size-list-${i}`}>
+                                    {sizeSuggestions
+                                      .filter((size) =>
+                                        size.includes(row.size || "")
                                       )
-                                      .map((name) => (
+                                      .map((size) => (
                                         <option
-                                          key={name}
-                                          value={name}
+                                          key={size}
+                                          value={size}
                                         />
                                       ))}
                                   </datalist>
                                 )}
 
-                                {row.isReturn && (
-                                  <div className="text-red-600 text-xs font-bold mt-1">
-                                    【返品】
-                                  </div>
-                                )}
+                                <input
+                                  type="number"
+                                  value={row.price || ""}
+                                  disabled={!isEditing}
+                                  onChange={(e) => {
+
+                                    const updated = [...editedRows];
+
+                                    const targetIndex =
+                                      editedRows.indexOf(row);
+
+                                    updated[targetIndex] = {
+
+                                      ...updated[targetIndex],
+
+                                      price:
+                                        e.target.value,
+
+                                    };
+
+                                    setEditedRows(updated);
+
+                                  }}
+                                  className="border rounded px-2 py-1 text-right"
+                                />
+
+                                <input
+                                  type="number"
+                                  value={row.quantity || ""}
+                                  disabled={!isEditing}
+                                  onChange={(e) => {
+
+                                    const updated = [...editedRows];
+
+                                    const targetIndex =
+                                      editedRows.indexOf(row);
+
+                                    updated[targetIndex] = {
+
+                                      ...updated[targetIndex],
+
+                                      quantity:
+                                        e.target.value,
+
+                                    };
+
+                                    setEditedRows(updated);
+
+                                  }}
+                                  className="border rounded px-2 py-1 text-right"
+                                />
+
+                                <input
+                                  type="number"
+                                  value={row.used || ""}
+                                  disabled={!isEditing}
+                                  onChange={(e) => {
+
+                                    const updated = [...editedRows];
+
+                                    const targetIndex =
+                                      editedRows.indexOf(row);
+
+                                    updated[targetIndex] = {
+
+                                      ...updated[targetIndex],
+
+                                      used:
+                                        e.target.value,
+
+                                    };
+
+                                    setEditedRows(updated);
+
+                                  }}
+                                  className="border rounded px-2 py-1 text-right"
+                                />
+
+                                <input
+                                  value={row.note || ""}
+                                  disabled={!isEditing}
+                                  onChange={(e) => {
+
+                                    const updated = [...editedRows];
+
+                                    const targetIndex =
+                                      editedRows.indexOf(row);
+
+                                    updated[targetIndex] = {
+
+                                      ...updated[targetIndex],
+
+                                      note:
+                                        e.target.value,
+
+                                    };
+
+                                    setEditedRows(updated);
+
+                                  }}
+                                  className="border rounded px-2 py-1"
+                                />
 
                               </div>
 
-                              <input
-                                list={`history-size-list-${i}`}
-                                value={row.size || ""}
+                            );
 
+                          })}
 
-                                disabled={!isEditing}
-                                onChange={(e) => {
+                      </div>
 
-                                  const updated = [...editedRows];
+                    )
+                  }
 
-                                  const targetIndex =
-                                    editedRows.indexOf(row);
+                </div>
 
-                                  updated[targetIndex] = {
+              );
 
-                                    ...updated[targetIndex],
-
-                                    size:
-                                      e.target.value,
-
-                                  };
-
-                                  setEditedRows(updated);
-
-                                }}
-                                className="border rounded px-2 py-1"
-                              />
-
-                              {row.materialName && (
-                                <datalist id={`history-size-list-${i}`}>
-                                  {sizeSuggestions
-                                    .filter((size) =>
-                                      size.includes(row.size || "")
-                                    )
-                                    .map((size) => (
-                                      <option
-                                        key={size}
-                                        value={size}
-                                      />
-                                    ))}
-                                </datalist>
-                              )}
-
-                              <input
-                                type="number"
-                                value={row.price || ""}
-                                disabled={!isEditing}
-                                onChange={(e) => {
-
-                                  const updated = [...editedRows];
-
-                                  const targetIndex =
-                                    editedRows.indexOf(row);
-
-                                  updated[targetIndex] = {
-
-                                    ...updated[targetIndex],
-
-                                    price:
-                                      e.target.value,
-
-                                  };
-
-                                  setEditedRows(updated);
-
-                                }}
-                                className="border rounded px-2 py-1 text-right"
-                              />
-
-                              <input
-                                type="number"
-                                value={row.quantity || ""}
-                                disabled={!isEditing}
-                                onChange={(e) => {
-
-                                  const updated = [...editedRows];
-
-                                  const targetIndex =
-                                    editedRows.indexOf(row);
-
-                                  updated[targetIndex] = {
-
-                                    ...updated[targetIndex],
-
-                                    quantity:
-                                      e.target.value,
-
-                                  };
-
-                                  setEditedRows(updated);
-
-                                }}
-                                className="border rounded px-2 py-1 text-right"
-                              />
-
-                              <input
-                                type="number"
-                                value={row.used || ""}
-                                disabled={!isEditing}
-                                onChange={(e) => {
-
-                                  const updated = [...editedRows];
-
-                                  const targetIndex =
-                                    editedRows.indexOf(row);
-
-                                  updated[targetIndex] = {
-
-                                    ...updated[targetIndex],
-
-                                    used:
-                                      e.target.value,
-
-                                  };
-
-                                  setEditedRows(updated);
-
-                                }}
-                                className="border rounded px-2 py-1 text-right"
-                              />
-
-                              <input
-                                value={row.note || ""}
-                                disabled={!isEditing}
-                                onChange={(e) => {
-
-                                  const updated = [...editedRows];
-
-                                  const targetIndex =
-                                    editedRows.indexOf(row);
-
-                                  updated[targetIndex] = {
-
-                                    ...updated[targetIndex],
-
-                                    note:
-                                      e.target.value,
-
-                                  };
-
-                                  setEditedRows(updated);
-
-                                }}
-                                className="border rounded px-2 py-1"
-                              />
-
-                            </div>
-
-                          );
-
-                        })}
-
-                    </div>
-
-                  )
-                }
-
-              </div>
-
-            );
-
-          })
-
+                      })
         )}
-
       </div>
 
     </div>
