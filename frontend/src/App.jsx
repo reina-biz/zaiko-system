@@ -623,9 +623,11 @@ export default function App() {
 
         {/* 作成 */}
 
-        {tab === "作成" && (
-
-
+        <div
+          style={{
+            display: tab === "作成" ? "block" : "none"
+          }}
+        >
           <CreatePage
             companyList={companyList}
             historyRows={historyRows}
@@ -634,10 +636,9 @@ export default function App() {
             loadMaterialReports={loadMaterialReports}
             userList={userList}
           />
+        </div>
 
 
-
-        )}
 
         {/* 単価比較 */}
 

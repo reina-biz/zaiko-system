@@ -29,8 +29,8 @@ export default function CreatePage({
 }) {
 
   const [page, setPage] =
-    useState("");
-
+    useState("現場材料作成");
+    
   const [
     startMonth,
     setStartMonth
@@ -161,87 +161,146 @@ export default function CreatePage({
           (a, b) =>
             new Date(b.orderDate) - new Date(a.orderDate)
         )[0];
-        
 
-  if (
-    matchedRow &&
-    (field === "materialName" || field === "size")
-  ) {
-    currentRow.price =
-      matchedRow.price || "";
-  }
 
-  setCompanySections(
-    updatedSections
-  );
+    if (
+      matchedRow &&
+      (field === "materialName" || field === "size")
+    ) {
+      currentRow.price =
+        matchedRow.price || "";
+    }
 
-};
+    setCompanySections(
+      updatedSections
+    );
 
-const getMaterialSuggestions = (
+  };
 
-  companyName
+  const getMaterialSuggestions = (
 
-) => [
+    companyName
 
-    ...new Set(
+  ) => [
 
-      historyRows
+      ...new Set(
 
-        .filter(
+        historyRows
 
-          (history) =>
+          .filter(
 
-            history.companyName
+            (history) =>
 
-              ?.trim()
+              history.companyName
 
-            ===
+                ?.trim()
 
-            companyName
+              ===
 
-              ?.trim()
+              companyName
 
-            &&
+                ?.trim()
 
-            history.materialName
+              &&
 
-        )
+              history.materialName
 
-        .map(
+          )
 
-          (history) =>
+          .map(
 
-            history.materialName
+            (history) =>
 
-        )
+              history.materialName
 
-    )
+          )
 
-  ];
+      )
 
-const exportExcel = (
+    ];
 
-  report
+  const exportExcel = (
 
-) => {
+    report
 
-  const data = [];
+  ) => {
 
-  let grandTotal = 0;
+    const data = [];
 
-  report.sections.forEach(
+    let grandTotal = 0;
 
-    (section) => {
+    report.sections.forEach(
 
-      const companyTotal =
+      (section) => {
 
-        section.rows.reduce(
+        const companyTotal =
 
-          (total, row) =>
+          section.rows.reduce(
 
-            total +
+            (total, row) =>
 
-            (
+              total +
+
+              (
+
+                Number(
+
+                  row.quantity || 0
+
+                )
+
+                *
+
+                Number(
+
+                  row.price || 0
+
+                )
+
+              ),
+
+            0
+
+          );
+
+
+        grandTotal +=
+
+          companyTotal;
+
+        data.push([
+
+          section.companyName
+
+        ]);
+
+        data.push([
+
+          "材料名",
+
+          "型番",
+
+          "数量",
+
+          "単価",
+
+          "合計"
+
+        ]);
+
+        section.rows.forEach(
+
+          (row) => {
+
+            data.push([
+
+              row.materialName,
+
+              row.size,
+
+              row.quantity,
+
+              row.price,
 
               Number(
 
@@ -257,584 +316,525 @@ const exportExcel = (
 
               )
 
-            ),
+            ]);
 
-          0
+          }
 
         );
 
+        data.push([]);
 
-      grandTotal +=
+        data.push([
 
-        companyTotal;
+          "会社合計",
 
-      data.push([
+          "",
 
-        section.companyName
+          "",
 
-      ]);
+          "",
 
-      data.push([
+          companyTotal
 
-        "材料名",
+        ]);
 
-        "型番",
+        data.push([]);
+      }
 
-        "数量",
+    );
 
-        "単価",
+    data.push([]);
 
-        "合計"
+    data.push([
 
-      ]);
+      "総合計",
 
-      section.rows.forEach(
+      "",
 
-        (row) => {
+      "",
 
-          data.push([
+      "",
 
-            row.materialName,
+      grandTotal
 
-            row.size,
+    ]);
 
-            row.quantity,
+    const ws =
 
-            row.price,
+      XLSX.utils
 
-            Number(
+        .aoa_to_sheet(
 
-              row.quantity || 0
+          data
 
-            )
+        );
 
-            *
+    const wb =
 
-            Number(
+      XLSX.utils
 
-              row.price || 0
-
-            )
-
-          ]);
-
-        }
-
-      );
-
-      data.push([]);
-
-      data.push([
-
-        "会社合計",
-
-        "",
-
-        "",
-
-        "",
-
-        companyTotal
-
-      ]);
-
-      data.push([]);
-    }
-
-  );
-
-  data.push([]);
-
-  data.push([
-
-    "総合計",
-
-    "",
-
-    "",
-
-    "",
-
-    grandTotal
-
-  ]);
-
-  const ws =
+        .book_new();
 
     XLSX.utils
 
-      .aoa_to_sheet(
+      .book_append_sheet(
 
-        data
+        wb,
+
+        ws,
+
+        "現場材料"
 
       );
 
-  const wb =
-
-    XLSX.utils
-
-      .book_new();
-
-  XLSX.utils
-
-    .book_append_sheet(
+    XLSX.writeFile(
 
       wb,
 
-      ws,
-
-      "現場材料"
+      `${report.siteName}.xlsx`
 
     );
 
-  XLSX.writeFile(
-
-    wb,
-
-    `${report.siteName}.xlsx`
-
-  );
-
-};
+  };
 
 
 
-const exportPDF = async (
+  const exportPDF = async (
 
-  report
+    report
 
-) => {
+  ) => {
 
-  const doc =
+    const doc =
 
-    new jsPDF({
+      new jsPDF({
 
-      orientation:
+        orientation:
 
-        "portrait",
+          "portrait",
 
-    });
-
-
-
-  const response =
-
-    await fetch(
-
-      "/fonts/NotoSansJP-Regular.ttf"
-
-    );
+      });
 
 
 
-  const font =
+    const response =
 
-    await response
+      await fetch(
 
-      .arrayBuffer();
-
-
-
-  let binary = "";
-
-
-
-  const bytes =
-
-    new Uint8Array(
-
-      font
-
-    );
-
-
-
-  const chunkSize =
-
-    8192;
-
-
-
-  for (
-
-    let i = 0;
-
-    i < bytes.length;
-
-    i += chunkSize
-
-  ) {
-
-    binary +=
-
-      String.fromCharCode(
-
-        ...bytes.subarray(
-
-          i,
-
-          i + chunkSize
-
-        )
+        "/fonts/NotoSansJP-Regular.ttf"
 
       );
 
-  }
+
+
+    const font =
+
+      await response
+
+        .arrayBuffer();
 
 
 
-  const base64Font =
-
-    window.btoa(
-
-      binary
-
-    );
+    let binary = "";
 
 
 
-  doc.addFileToVFS(
+    const bytes =
 
-    "NotoSansJP-Regular.ttf",
+      new Uint8Array(
 
-    base64Font
+        font
 
-  );
-
-
-
-  doc.addFont(
-
-    "NotoSansJP-Regular.ttf",
-
-    "NotoSansJP",
-
-    "normal"
-
-  );
+      );
 
 
 
-  doc.setFont(
+    const chunkSize =
 
-    "NotoSansJP",
-
-    "normal"
-
-  );
-
-  doc.setFontSize(18);
-
-  doc.text(
-
-    report.siteName,
-
-    20,
-
-    20
-
-  );
+      8192;
 
 
-  let grandTotal = 0;
 
-  const body = [];
+    for (
 
-  report.sections.forEach(
+      let i = 0;
 
-    (section) => {
+      i < bytes.length;
 
-      const companyTotal =
+      i += chunkSize
 
-        section.rows.reduce(
+    ) {
 
-          (sum, row) =>
+      binary +=
 
-            sum +
+        String.fromCharCode(
 
-            (
+          ...bytes.subarray(
 
-              Number(
+            i,
 
-                row.quantity || 0
+            i + chunkSize
 
-              )
-
-              *
-
-              Number(
-
-                row.price || 0
-
-              )
-
-            ),
-
-          0
+          )
 
         );
 
-      grandTotal +=
-
-        companyTotal;
+    }
 
 
 
-      body.push([
+    const base64Font =
 
-        {
+      window.btoa(
 
-          content:
-
-            section.companyName,
-
-          colSpan: 5,
-
-          styles: {
-
-            font:
-
-              "NotoSansJP",
-
-            fontStyle:
-
-              "normal",
-
-            fillColor:
-
-              [255, 255, 255],
-
-            textColor:
-
-              [0, 0, 0],
-
-            fontSize:
-
-              13,
-
-          },
-
-        },
-
-      ]);
-
-
-
-      section.rows.forEach(
-
-        (row) => {
-
-          body.push([
-
-            row.materialName,
-
-            row.size,
-
-            row.quantity,
-
-            `${Number(
-
-              row.price || 0
-
-            ).toLocaleString()}円`,
-
-            `${(
-
-              Number(
-
-                row.quantity || 0
-
-              )
-
-              *
-
-              Number(
-
-                row.price || 0
-
-              )
-
-            ).toLocaleString()}円`
-
-          ]);
-
-        }
+        binary
 
       );
 
 
 
-      body.push([
+    doc.addFileToVFS(
 
-        {
+      "NotoSansJP-Regular.ttf",
 
-          content:
+      base64Font
 
-            `会社合計 : ¥${companyTotal.toLocaleString()}`,
+    );
 
-          colSpan: 5,
 
-          styles: {
 
-            halign:
+    doc.addFont(
 
-              "right",
+      "NotoSansJP-Regular.ttf",
+
+      "NotoSansJP",
+
+      "normal"
+
+    );
+
+
+
+    doc.setFont(
+
+      "NotoSansJP",
+
+      "normal"
+
+    );
+
+    doc.setFontSize(18);
+
+    doc.text(
+
+      report.siteName,
+
+      20,
+
+      20
+
+    );
+
+
+    let grandTotal = 0;
+
+    const body = [];
+
+    report.sections.forEach(
+
+      (section) => {
+
+        const companyTotal =
+
+          section.rows.reduce(
+
+            (sum, row) =>
+
+              sum +
+
+              (
+
+                Number(
+
+                  row.quantity || 0
+
+                )
+
+                *
+
+                Number(
+
+                  row.price || 0
+
+                )
+
+              ),
+
+            0
+
+          );
+
+        grandTotal +=
+
+          companyTotal;
+
+
+
+        body.push([
+
+          {
+
+            content:
+
+              section.companyName,
+
+            colSpan: 5,
+
+            styles: {
+
+              font:
+
+                "NotoSansJP",
+
+              fontStyle:
+
+                "normal",
+
+              fillColor:
+
+                [255, 255, 255],
+
+              textColor:
+
+                [0, 0, 0],
+
+              fontSize:
+
+                13,
+
+            },
 
           },
 
+        ]);
+
+
+
+        section.rows.forEach(
+
+          (row) => {
+
+            body.push([
+
+              row.materialName,
+
+              row.size,
+
+              row.quantity,
+
+              `${Number(
+
+                row.price || 0
+
+              ).toLocaleString()}円`,
+
+              `${(
+
+                Number(
+
+                  row.quantity || 0
+
+                )
+
+                *
+
+                Number(
+
+                  row.price || 0
+
+                )
+
+              ).toLocaleString()}円`
+
+            ]);
+
+          }
+
+        );
+
+
+
+        body.push([
+
+          {
+
+            content:
+
+              `会社合計 : ¥${companyTotal.toLocaleString()}`,
+
+            colSpan: 5,
+
+            styles: {
+
+              halign:
+
+                "right",
+
+            },
+
+          },
+
+        ]);
+
+      }
+
+    );
+
+
+
+    body.push([
+
+      {
+
+        content:
+
+          `総合計 : ¥${grandTotal.toLocaleString()}`,
+
+        colSpan: 5,
+
+        styles: {
+
+          halign:
+
+            "right",
+
+          fontSize:
+
+            14,
+
         },
 
-      ]);
-
-    }
-
-  );
-
-
-
-  body.push([
-
-    {
-
-      content:
-
-        `総合計 : ¥${grandTotal.toLocaleString()}`,
-
-      colSpan: 5,
-
-      styles: {
-
-        halign:
-
-          "right",
-
-        fontSize:
-
-          14,
-
       },
 
-    },
+    ]);
 
-  ]);
 
 
+    autoTable(
 
-  autoTable(
+      doc,
 
-    doc,
+      {
 
-    {
+        startY: 30,
 
-      startY: 30,
+        margin: {
 
-      margin: {
+          left: 5,
 
-        left: 5,
+          right: 5,
 
-        right: 5,
+        },
 
-      },
+        tableWidth: "auto",
 
-      tableWidth: "auto",
+        styles: {
 
-      styles: {
+          font:
 
-        font:
+            "NotoSansJP",
 
-          "NotoSansJP",
+          fontStyle:
 
-        fontStyle:
+            "normal",
 
-          "normal",
+        },
 
-      },
+        headStyles: {
 
-      headStyles: {
+          font:
 
-        font:
+            "NotoSansJP",
 
-          "NotoSansJP",
+          fillColor:
 
-        fillColor:
+            [255, 255, 255],
 
-          [255, 255, 255],
+          textColor:
 
-        textColor:
+            [0, 0, 0],
 
-          [0, 0, 0],
+        },
 
-      },
+        bodyStyles: {
 
-      bodyStyles: {
+          font:
 
-        font:
+            "NotoSansJP",
 
-          "NotoSansJP",
+          fontStyle:
 
-        fontStyle:
+            "normal",
 
-          "normal",
+        },
 
-      },
 
+        head: [[
 
-      head: [[
+          "材料名",
 
-        "材料名",
+          "型番",
 
-        "型番",
+          "数量",
 
-        "数量",
+          "単価",
 
-        "単価",
+          "合計",
 
-        "合計",
+        ]],
 
-      ]],
 
 
+        body,
 
-      body,
+        didParseCell: (data) => {
 
-      didParseCell: (data) => {
+          data.cell.styles.font =
 
-        data.cell.styles.font =
+            "NotoSansJP";
 
-          "NotoSansJP";
+          data.cell.styles.fontStyle =
 
-        data.cell.styles.fontStyle =
+            "normal";
 
-          "normal";
+        },
 
-      },
+        theme:
 
-      theme:
+          "grid",
 
-        "grid",
+        tableLineColor: [0, 0, 0],
 
-      tableLineColor: [0, 0, 0],
+        tableLineWidth: 0.1,
 
-      tableLineWidth: 0.1,
 
 
+      }
 
-    }
+    );
 
-  );
 
+    doc.save(
 
-  doc.save(
+      `${report.siteName}.pdf`
 
-    `${report.siteName}.pdf`
+    );
 
-  );
+  };
 
-};
+  return (
 
-return (
-
-  <div className="
+    <div className="
       bg-white
       rounded-3xl
       shadow-sm
@@ -842,29 +842,29 @@ return (
       space-y-6
     ">
 
-    <h2 className="
+      <h2 className="
       text-2xl
       font-bold
       ">
 
-      {page || "作成"}
+        {page || "作成"}
 
-    </h2>
+      </h2>
 
-    {/* ボタン */}
+      {/* ボタン */}
 
-    <div className="
+      <div className="
         flex
         flex-wrap
         md:grid-cols-4
         gap-2
       ">
 
-      <button
-        onClick={() =>
-          setPage("現場材料作成")
-        }
-        className="
+        <button
+          onClick={() =>
+            setPage("現場材料作成")
+          }
+          className="
             bg-emerald-500
            text-white
            py-2
@@ -873,15 +873,15 @@ return (
            font-semibold
           text-sm
           "
-      >
-        現場材料作成
-      </button>
+        >
+          現場材料作成
+        </button>
 
-      <button
-        onClick={() =>
-          setPage("現場材料一覧")
-        }
-        className="
+        <button
+          onClick={() =>
+            setPage("現場材料一覧")
+          }
+          className="
          bg-red-500
          text-white
          py-2
@@ -890,47 +890,47 @@ return (
          font-semibold
          text-sm
          "
-      >
-        現場材料一覧
-      </button>
+        >
+          現場材料一覧
+        </button>
 
-    </div>
+      </div>
 
-    {/* 表示切替 */}
+      {/* 表示切替 */}
 
 
 
-    {page === "現場報告書作成" && (
+      {page === "現場報告書作成" && (
 
-      <div className="
+        <div className="
           border
           rounded-2xl
           p-6
         ">
 
-        現場報告書作成ページ
+          現場報告書作成ページ
 
-      </div>
+        </div>
 
-    )}
+      )}
 
-    {page === "現場報告書一覧" && (
+      {page === "現場報告書一覧" && (
 
-      <div className="
+        <div className="
           border
           rounded-2xl
           p-6
         ">
 
-        現場報告書一覧ページ
+          現場報告書一覧ページ
 
-      </div>
+        </div>
 
-    )}
+      )}
 
-    {page === "現場材料作成" && (
+      {page === "現場材料作成" && (
 
-      <div className="
+        <div className="
   bg-white
   rounded-3xl
   border
@@ -938,735 +938,78 @@ return (
   space-y-6
 ">
 
-        <div className="
+          <div className="
     flex
     flex-wrap
     gap-4
   ">
 
-          <input
-            type="date"
+            <input
+              type="date"
 
-            value={reportDate}
+              value={reportDate}
 
-            onChange={(e) =>
-              setReportDate(
-                e.target.value
-              )
-            }
+              onChange={(e) =>
+                setReportDate(
+                  e.target.value
+                )
+              }
 
-            className="
+              className="
     border
     rounded-2xl
     px-4
     py-3
   "
-          />
+            />
 
 
 
 
 
-          <input
-            type="text"
+            <input
+              type="text"
 
-            placeholder="現場名"
+              placeholder="現場名"
 
-            value={siteName}
+              value={siteName}
 
-            onChange={(e) =>
-              setSiteName(
-                e.target.value
-              )
-            }
+              onChange={(e) =>
+                setSiteName(
+                  e.target.value
+                )
+              }
 
-            className="
+              className="
     border
     rounded-2xl
     px-4
     py-3
     w-[300px]
   "
-          />
+            />
 
-          <select
+            <select
 
-            value={userName}
+              value={userName}
 
-            onChange={(e) =>
-              setUserName(
-                e.target.value
-              )
-            }
+              onChange={(e) =>
+                setUserName(
+                  e.target.value
+                )
+              }
 
-            className="
+              className="
     border
     rounded-2xl
     px-4
     py-3
     w-[200px]
   "
-          >
-
-            <option value="">
-              入力者選択
-            </option>
-
-            {userList.map((user) => (
-
-              <option
-                key={user.id}
-                value={user.userName}
-              >
-                {user.userName}
-              </option>
-
-            ))}
-
-          </select>
-
-
-          <button
-            onClick={() =>
-
-              setCompanySections([
-
-                ...companySections,
-
-                {
-
-                  companyName: "",
-
-                  rows: Array.from(
-                    { length: 10 },
-                    () => ({
-                      ...EMPTY_ROW
-                    })
-                  )
-
-                }
-
-              ])
-
-            }
-            className="
-    bg-indigo-500
-    text-white
-    px-5
-    py-3
-    rounded-2xl
-    font-semibold
-  "
-          >
-
-            会社追加
-
-          </button>
-
-          <button
-
-            onClick={async () => {
-
-              const report = {
-
-                createdAt:
-                  new Date()
-                    .toISOString(),
-
-                reportDate,
-                siteName,
-                userName,
-
-                sections:
-
-                  companySections.map(
-
-                    (section) => ({
-
-                      ...section,
-
-                      rows:
-
-                        section.rows.filter(
-
-                          (row) =>
-
-                            row.materialName ||
-
-                            row.size ||
-
-                            row.quantity ||
-
-                            row.price ||
-
-                            row.note
-
-                        )
-
-                    })
-
-                  )
-
-              };
-
-              if (editIndex !== null) {
-
-                await updateMaterialReport(
-                  materialReports[editIndex].id,
-                  report
-                );
-
-              } else {
-
-                await saveMaterialReport(
-                  report
-                );
-
-              }
-
-              await loadMaterialReports();
-
-              // リセット
-
-              setCompanySections([
-
-                {
-
-                  companyName: "",
-
-                  rows: Array.from(
-                    { length: 10 },
-                    () => ({
-                      ...EMPTY_ROW
-                    })
-                  )
-
-                }
-
-              ]);
-
-              setReportDate("");
-
-              setSiteName("");
-
-              setUserName("");
-
-              setEditIndex(null);
-
-            }}
-
-            className="
-    bg-emerald-500
-    text-white
-    px-5
-    py-3
-    rounded-2xl
-    font-semibold
-  "
-          >
-
-            保存
-
-          </button>
-
-
-
-        </div>
-        {companySections.map(
-
-          (section, sectionIndex) => (
-
-            <div
-              key={sectionIndex}
-              className="
-    border
-    rounded-3xl
-    p-4
-    space-y-4
-  "
-            >
-              <div className="
-  flex
-  items-center
-  gap-4
-">
-
-                <div className="
-    text-xl
-    font-bold
-  ">
-
-                  会社 {sectionIndex + 1}
-
-                </div>
-
-                <select
-
-                  value={section.companyName}
-
-                  onChange={(e) => {
-
-                    const updatedSections = [
-
-                      ...companySections
-
-                    ];
-
-                    updatedSections[
-                      sectionIndex
-                    ].companyName =
-                      e.target.value;
-
-                    setCompanySections(
-                      updatedSections
-                    );
-
-                  }}
-
-                  className="
-    border
-    rounded-2xl
-    px-4
-    py-3
-    w-[300px]
-  "
-                >
-
-                  <option value="">
-                    会社選択
-                  </option>
-
-                  {companyList.map((company) => (
-
-                    <option
-                      key={company.id}
-                      value={company.companyName}
-                    >
-                      {company.companyName}
-                    </option>
-
-                  ))}
-
-                </select>
-
-                <button
-
-                  onClick={() => {
-
-                    const updatedSections = [
-
-                      ...companySections
-
-                    ];
-
-                    updatedSections[
-                      sectionIndex
-                    ].rows.push({
-
-                      ...EMPTY_ROW
-
-                    });
-
-                    setCompanySections(
-                      updatedSections
-                    );
-
-                  }}
-
-                  className="
-    bg-sky-500
-    text-white
-    px-5
-    py-3
-    rounded-2xl
-    font-semibold
-  "
-                >
-
-                  行追加
-
-                </button>
-
-              </div>
-
-              <div className="
-    overflow-hidden
-    rounded-2xl
-    border
-  ">
-
-                <div className="
-      grid
-      grid-cols-[2fr_2fr_1fr_1fr_1fr_2fr]
-      bg-slate-100
-      font-semibold
-      text-sm
-    ">
-
-                  <div className="p-3">
-                    材料名
-                  </div>
-
-                  <div className="p-3">
-                    型番
-                  </div>
-
-                  <div className="p-3 text-right">
-                    数量
-                  </div>
-
-                  <div className="p-3 text-right">
-                    単価
-                  </div>
-
-                  <div className="p-3 text-right">
-                    合計
-                  </div>
-
-                  <div className="p-3">
-                    備考
-                  </div>
-
-                </div>
-
-
-
-                {section.rows.map(
-                  (row, index) => (
-
-                    <div
-                      key={index}
-                      className="
-            grid
-            grid-cols-[2fr_2fr_1fr_1fr_1fr_2fr]
-            border-t
-          "
-                    >
-
-                      <div className="p-2">
-
-                        <input
-                          list={`material-list-${sectionIndex}-${index}`}
-                          type="text"
-
-                          value={row.materialName}
-
-                          onChange={(e) =>
-
-                            updateRow(
-                              sectionIndex,
-                              index,
-                              "materialName",
-                              e.target.value
-                            )
-
-                          }
-
-                          className="
-    w-full
-    border
-    rounded-xl
-    px-3
-    py-2
-  "
-                        />
-
-                        <datalist
-                          id={`material-list-${sectionIndex}-${index}`}
-                        >
-
-                          {getMaterialSuggestions(
-
-                            section.companyName
-
-                          ).map(
-
-                            (name) => (
-
-                              <option
-
-                                key={name}
-
-                                value={name}
-
-                              />
-
-                            )
-
-                          )}
-
-                        </datalist>
-
-                      </div>
-
-                      <div className="p-2">
-
-                        <input
-                          list={`size-list-${sectionIndex}-${index}`}
-                          type="text"
-
-                          value={row.size}
-
-                          onChange={(e) =>
-
-                            updateRow(
-                              sectionIndex,
-                              index,
-                              "size",
-                              e.target.value
-                            )
-
-                          }
-
-                          className="
-    w-full
-    border
-    rounded-xl
-    px-3
-    py-2
-  "
-                        />
-
-                        <datalist
-                          id={`size-list-${sectionIndex}-${index}`}
-                        >
-
-                          {[
-
-                            ...new Set(
-
-                              historyRows
-
-                                .filter(
-
-                                  (history) =>
-
-                                    history.materialName ===
-
-                                    row.materialName
-
-                                )
-
-                                .map(
-
-                                  (history) =>
-
-                                    history.size
-
-                                )
-
-                            )
-
-                          ].map((size) => (
-
-                            <option
-
-                              key={size}
-
-                              value={size}
-
-                            />
-
-                          ))}
-
-                        </datalist>
-
-                      </div>
-
-                      <div className="p-2">
-
-                        <input
-
-                          type="text"
-
-                          inputMode="numeric"
-
-                          value={row.quantity}
-
-                          onChange={(e) =>
-
-                            updateRow(
-                              sectionIndex,
-                              index,
-                              "quantity",
-                              e.target.value
-                            )
-
-                          }
-
-                          onWheel={(e) =>
-                            e.target.blur()
-                          }
-
-                          className="
-      w-full
-      border
-      rounded-xl
-      px-3
-      py-2
-      text-right
-    "
-                        />
-
-                      </div>
-
-                      <div className="p-2">
-
-                        <input
-                          type="number"
-
-                          value={row.price}
-
-                          onChange={(e) =>
-                            updateRow(
-                              sectionIndex,
-                              index,
-                              "price",
-                              e.target.value
-                            )
-                          }
-                          className="
-    w-full
-    border
-    rounded-xl
-    px-3
-    py-2
-    text-right
-  "
-                        />
-
-                      </div>
-
-
-
-                      <div className="
-            p-3
-            text-right
-            flex
-            items-center
-            justify-end
-          ">
-
-                        {(
-                          Number(row.quantity || 0)
-                          *
-                          Number(row.price || 0)
-                        ).toLocaleString()} 円
-
-                      </div>
-
-                      <div className="p-2">
-
-                        <input
-                          type="text"
-                          className="
-                w-full
-                border
-                rounded-xl
-                px-3
-                py-2
-              "
-                        />
-
-                      </div>
-
-                    </div>
-
-                  )
-                )}
-
-              </div>
-
-              <div className="
-    flex
-    justify-end
-    text-xl
-    font-bold
-  ">
-
-                現場合計：
-
-                {section.rows
-
-                  .reduce(
-
-                    (total, row) =>
-
-                      total +
-
-                      (
-                        Number(row.quantity || 0)
-                        *
-                        Number(row.price || 0)
-                      ),
-
-                    0
-
-                  )
-
-                  .toLocaleString()
-
-                } 円
-
-              </div>
-
-            </div>
-
-          )
-        )}
-
-      </div>
-
-    )}
-
-    {page === "現場材料一覧" && (
-
-      <div className="
-  bg-white
-  rounded-3xl
-  border
-  p-6
-  space-y-6
-">
-
-        <div className="
-  flex
-  gap-4
-  flex-wrap
-  items-end
-">
-
-          <div>
-
-            <div className="
-      text-sm
-      font-medium
-      mb-1
-    ">
-              担当者
-            </div>
-
-            <select
-
-              value={selectedUser}
-
-              onChange={(e) =>
-                setSelectedUser(
-                  e.target.value
-                )
-              }
-
-              className="
-        border
-        rounded-2xl
-        px-4
-        py-3
-        w-[200px]
-      "
             >
 
               <option value="">
-                全担当者
+                入力者選択
               </option>
 
               {userList.map((user) => (
@@ -1682,92 +1025,749 @@ return (
 
             </select>
 
-          </div>
 
-          <div>
+            <button
+              onClick={() =>
 
-            <div className="
-      text-sm
-      font-medium
-      mb-1
-    ">
-              開始年月
-            </div>
+                setCompanySections([
 
-            <input
-              type="month"
+                  ...companySections,
 
-              value={startMonth}
+                  {
 
-              onChange={(e) =>
-                setStartMonth(
-                  e.target.value
-                )
+                    companyName: "",
+
+                    rows: Array.from(
+                      { length: 10 },
+                      () => ({
+                        ...EMPTY_ROW
+                      })
+                    )
+
+                  }
+
+                ])
+
               }
+              className="
+    bg-indigo-500
+    text-white
+    px-5
+    py-3
+    rounded-2xl
+    font-semibold
+  "
+            >
+
+              会社追加
+
+            </button>
+
+            <button
+
+              onClick={async () => {
+
+                const report = {
+
+                  createdAt:
+                    new Date()
+                      .toISOString(),
+
+                  reportDate,
+                  siteName,
+                  userName,
+
+                  sections:
+
+                    companySections.map(
+
+                      (section) => ({
+
+                        ...section,
+
+                        rows:
+
+                          section.rows.filter(
+
+                            (row) =>
+
+                              row.materialName ||
+
+                              row.size ||
+
+                              row.quantity ||
+
+                              row.price ||
+
+                              row.note
+
+                          )
+
+                      })
+
+                    )
+
+                };
+
+                if (editIndex !== null) {
+
+                  await updateMaterialReport(
+                    materialReports[editIndex].id,
+                    report
+                  );
+
+                } else {
+
+                  await saveMaterialReport(
+                    report
+                  );
+
+                }
+
+                await loadMaterialReports();
+
+                // リセット
+
+                setCompanySections([
+
+                  {
+
+                    companyName: "",
+
+                    rows: Array.from(
+                      { length: 10 },
+                      () => ({
+                        ...EMPTY_ROW
+                      })
+                    )
+
+                  }
+
+                ]);
+
+                setReportDate("");
+
+                setSiteName("");
+
+                setUserName("");
+
+                setEditIndex(null);
+
+              }}
 
               className="
-        border
-        rounded-2xl
-        px-4
-        py-3
-      "
-            />
+    bg-emerald-500
+    text-white
+    px-5
+    py-3
+    rounded-2xl
+    font-semibold
+  "
+            >
+
+              保存
+
+            </button>
+
+
 
           </div>
+          {companySections.map(
 
-          <div>
+            (section, sectionIndex) => (
 
-            <div className="
+              <div
+                key={sectionIndex}
+                className="
+    border
+    rounded-3xl
+    p-4
+    space-y-4
+  "
+              >
+                <div className="
+  flex
+  items-center
+  gap-4
+">
+
+                  <div className="
+    text-xl
+    font-bold
+  ">
+
+                    会社 {sectionIndex + 1}
+
+                  </div>
+
+                  <select
+
+                    value={section.companyName}
+
+                    onChange={(e) => {
+
+                      const updatedSections = [
+
+                        ...companySections
+
+                      ];
+
+                      updatedSections[
+                        sectionIndex
+                      ].companyName =
+                        e.target.value;
+
+                      setCompanySections(
+                        updatedSections
+                      );
+
+                    }}
+
+                    className="
+    border
+    rounded-2xl
+    px-4
+    py-3
+    w-[300px]
+  "
+                  >
+
+                    <option value="">
+                      会社選択
+                    </option>
+
+                    {companyList.map((company) => (
+
+                      <option
+                        key={company.id}
+                        value={company.companyName}
+                      >
+                        {company.companyName}
+                      </option>
+
+                    ))}
+
+                  </select>
+
+                  <button
+
+                    onClick={() => {
+
+                      const updatedSections = [
+
+                        ...companySections
+
+                      ];
+
+                      updatedSections[
+                        sectionIndex
+                      ].rows.push({
+
+                        ...EMPTY_ROW
+
+                      });
+
+                      setCompanySections(
+                        updatedSections
+                      );
+
+                    }}
+
+                    className="
+    bg-sky-500
+    text-white
+    px-5
+    py-3
+    rounded-2xl
+    font-semibold
+  "
+                  >
+
+                    行追加
+
+                  </button>
+
+                </div>
+
+                <div className="
+    overflow-hidden
+    rounded-2xl
+    border
+  ">
+
+                  <div className="
+      grid
+      grid-cols-[2fr_2fr_1fr_1fr_1fr_2fr]
+      bg-slate-100
+      font-semibold
       text-sm
-      font-medium
-      mb-1
     ">
-              終了年月
-            </div>
 
-            <input
-              type="month"
+                    <div className="p-3">
+                      材料名
+                    </div>
 
-              value={endMonth}
+                    <div className="p-3">
+                      型番
+                    </div>
 
-              onChange={(e) =>
-                setEndMonth(
-                  e.target.value
-                )
-              }
+                    <div className="p-3 text-right">
+                      数量
+                    </div>
 
-              className="
-        border
-        rounded-2xl
-        px-4
-        py-3
-      "
-            />
+                    <div className="p-3 text-right">
+                      単価
+                    </div>
 
-          </div>
+                    <div className="p-3 text-right">
+                      合計
+                    </div>
+
+                    <div className="p-3">
+                      備考
+                    </div>
+
+                  </div>
+
+
+
+                  {section.rows.map(
+                    (row, index) => (
+
+                      <div
+                        key={index}
+                        className="
+            grid
+            grid-cols-[2fr_2fr_1fr_1fr_1fr_2fr]
+            border-t
+          "
+                      >
+
+                        <div className="p-2">
+
+                          <input
+                            list={`material-list-${sectionIndex}-${index}`}
+                            type="text"
+
+                            value={row.materialName}
+
+                            onChange={(e) =>
+
+                              updateRow(
+                                sectionIndex,
+                                index,
+                                "materialName",
+                                e.target.value
+                              )
+
+                            }
+
+                            className="
+    w-full
+    border
+    rounded-xl
+    px-3
+    py-2
+  "
+                          />
+
+                          <datalist
+                            id={`material-list-${sectionIndex}-${index}`}
+                          >
+
+                            {getMaterialSuggestions(
+
+                              section.companyName
+
+                            ).map(
+
+                              (name) => (
+
+                                <option
+
+                                  key={name}
+
+                                  value={name}
+
+                                />
+
+                              )
+
+                            )}
+
+                          </datalist>
+
+                        </div>
+
+                        <div className="p-2">
+
+                          <input
+                            list={`size-list-${sectionIndex}-${index}`}
+                            type="text"
+
+                            value={row.size}
+
+                            onChange={(e) =>
+
+                              updateRow(
+                                sectionIndex,
+                                index,
+                                "size",
+                                e.target.value
+                              )
+
+                            }
+
+                            className="
+    w-full
+    border
+    rounded-xl
+    px-3
+    py-2
+  "
+                          />
+
+                          <datalist
+                            id={`size-list-${sectionIndex}-${index}`}
+                          >
+
+                            {[
+
+                              ...new Set(
+
+                                historyRows
+
+                                  .filter(
+
+                                    (history) =>
+
+                                      history.materialName ===
+
+                                      row.materialName
+
+                                  )
+
+                                  .map(
+
+                                    (history) =>
+
+                                      history.size
+
+                                  )
+
+                              )
+
+                            ].map((size) => (
+
+                              <option
+
+                                key={size}
+
+                                value={size}
+
+                              />
+
+                            ))}
+
+                          </datalist>
+
+                        </div>
+
+                        <div className="p-2">
+
+                          <input
+
+                            type="text"
+
+                            inputMode="numeric"
+
+                            value={row.quantity}
+
+                            onChange={(e) =>
+
+                              updateRow(
+                                sectionIndex,
+                                index,
+                                "quantity",
+                                e.target.value
+                              )
+
+                            }
+
+                            onWheel={(e) =>
+                              e.target.blur()
+                            }
+
+                            className="
+      w-full
+      border
+      rounded-xl
+      px-3
+      py-2
+      text-right
+    "
+                          />
+
+                        </div>
+
+                        <div className="p-2">
+
+                          <input
+                            type="number"
+
+                            value={row.price}
+
+                            onChange={(e) =>
+                              updateRow(
+                                sectionIndex,
+                                index,
+                                "price",
+                                e.target.value
+                              )
+                            }
+                            className="
+    w-full
+    border
+    rounded-xl
+    px-3
+    py-2
+    text-right
+  "
+                          />
+
+                        </div>
+
+
+
+                        <div className="
+            p-3
+            text-right
+            flex
+            items-center
+            justify-end
+          ">
+
+                          {(
+                            Number(row.quantity || 0)
+                            *
+                            Number(row.price || 0)
+                          ).toLocaleString()} 円
+
+                        </div>
+
+                        <div className="p-2">
+
+                          <input
+                            type="text"
+                            className="
+                w-full
+                border
+                rounded-xl
+                px-3
+                py-2
+              "
+                          />
+
+                        </div>
+
+                      </div>
+
+                    )
+                  )}
+
+                </div>
+
+                <div className="
+    flex
+    justify-end
+    text-xl
+    font-bold
+  ">
+
+                  現場合計：
+
+                  {section.rows
+
+                    .reduce(
+
+                      (total, row) =>
+
+                        total +
+
+                        (
+                          Number(row.quantity || 0)
+                          *
+                          Number(row.price || 0)
+                        ),
+
+                      0
+
+                    )
+
+                    .toLocaleString()
+
+                  } 円
+
+                </div>
+
+              </div>
+
+            )
+          )}
 
         </div>
 
+      )}
 
-        <input
+      {page === "現場材料一覧" && (
 
-          type="text"
+        <div className="
+  bg-white
+  rounded-3xl
+  border
+  p-6
+  space-y-6
+">
 
-          placeholder="現場名検索"
+          <div className="
+  flex
+  gap-4
+  flex-wrap
+  items-end
+">
 
-          value={searchSiteName}
+            <div>
 
-          onChange={(e) =>
+              <div className="
+      text-sm
+      font-medium
+      mb-1
+    ">
+                担当者
+              </div>
 
-            setSearchSiteName(
+              <select
 
-              e.target.value
+                value={selectedUser}
 
-            )
+                onChange={(e) =>
+                  setSelectedUser(
+                    e.target.value
+                  )
+                }
 
-          }
+                className="
+        border
+        rounded-2xl
+        px-4
+        py-3
+        w-[200px]
+      "
+              >
 
-          className="
+                <option value="">
+                  全担当者
+                </option>
+
+                {userList.map((user) => (
+
+                  <option
+                    key={user.id}
+                    value={user.userName}
+                  >
+                    {user.userName}
+                  </option>
+
+                ))}
+
+              </select>
+
+            </div>
+
+            <div>
+
+              <div className="
+      text-sm
+      font-medium
+      mb-1
+    ">
+                開始年月
+              </div>
+
+              <input
+                type="month"
+
+                value={startMonth}
+
+                onChange={(e) =>
+                  setStartMonth(
+                    e.target.value
+                  )
+                }
+
+                className="
+        border
+        rounded-2xl
+        px-4
+        py-3
+      "
+              />
+
+            </div>
+
+            <div>
+
+              <div className="
+      text-sm
+      font-medium
+      mb-1
+    ">
+                終了年月
+              </div>
+
+              <input
+                type="month"
+
+                value={endMonth}
+
+                onChange={(e) =>
+                  setEndMonth(
+                    e.target.value
+                  )
+                }
+
+                className="
+        border
+        rounded-2xl
+        px-4
+        py-3
+      "
+              />
+
+            </div>
+
+          </div>
+
+
+          <input
+
+            type="text"
+
+            placeholder="現場名検索"
+
+            value={searchSiteName}
+
+            onChange={(e) =>
+
+              setSearchSiteName(
+
+                e.target.value
+
+              )
+
+            }
+
+            className="
     w-full
     border
     rounded-2xl
@@ -1775,157 +1775,157 @@ return (
     py-3
   "
 
-        />
+          />
 
 
 
-        <div className="
+          <div className="
     space-y-4
   ">
 
-          {materialReports
+            {materialReports
 
-            .filter((report) => {
+              .filter((report) => {
 
-              const reportMonth =
-                report.reportDate?.slice(0, 7);
+                const reportMonth =
+                  report.reportDate?.slice(0, 7);
 
-              if (
+                if (
 
-                !selectedUser
+                  !selectedUser
 
-                &&
+                  &&
 
-                !startMonth
+                  !startMonth
 
-                &&
+                  &&
 
-                !endMonth
+                  !endMonth
 
-                &&
+                  &&
 
-                !searchSiteName
+                  !searchSiteName
 
-              ) {
+                ) {
 
-                return false;
+                  return false;
 
-              }
-
-              return (
-
-                (
-
-                  !selectedUser ||
-
-                  report.userName ===
-
-                  selectedUser
-
-                )
-
-                &&
-
-                (
-
-                  !startMonth ||
-
-                  reportMonth >=
-
-                  startMonth
-
-                )
-
-                &&
-
-                (
-
-                  !endMonth ||
-
-                  reportMonth <=
-
-                  endMonth
-
-                )
-
-                &&
-
-                (
-
-                  !searchSiteName ||
-
-                  report.siteName
-
-                    ?.includes(
-
-                      searchSiteName
-
-                    )
-
-                )
-
-              );
-
-            })
-
-            .map(
-
-              (report, index) => {
-
-                const total =
-
-                  report.sections.reduce(
-
-                    (sectionTotal, section) =>
-
-                      sectionTotal +
-
-                      section.rows.reduce(
-
-                        (rowTotal, row) =>
-
-                          rowTotal +
-
-                          (
-                            Number(
-                              row.quantity || 0
-                            )
-
-                            *
-
-                            Number(
-                              row.price || 0
-                            )
-
-                          ),
-
-                        0
-
-                      ),
-
-                    0
-
-                  );
+                }
 
                 return (
 
-                  <div
-                    key={index}
-                    className="
+                  (
+
+                    !selectedUser ||
+
+                    report.userName ===
+
+                    selectedUser
+
+                  )
+
+                  &&
+
+                  (
+
+                    !startMonth ||
+
+                    reportMonth >=
+
+                    startMonth
+
+                  )
+
+                  &&
+
+                  (
+
+                    !endMonth ||
+
+                    reportMonth <=
+
+                    endMonth
+
+                  )
+
+                  &&
+
+                  (
+
+                    !searchSiteName ||
+
+                    report.siteName
+
+                      ?.includes(
+
+                        searchSiteName
+
+                      )
+
+                  )
+
+                );
+
+              })
+
+              .map(
+
+                (report, index) => {
+
+                  const total =
+
+                    report.sections.reduce(
+
+                      (sectionTotal, section) =>
+
+                        sectionTotal +
+
+                        section.rows.reduce(
+
+                          (rowTotal, row) =>
+
+                            rowTotal +
+
+                            (
+                              Number(
+                                row.quantity || 0
+                              )
+
+                              *
+
+                              Number(
+                                row.price || 0
+                              )
+
+                            ),
+
+                          0
+
+                        ),
+
+                      0
+
+                    );
+
+                  return (
+
+                    <div
+                      key={index}
+                      className="
     border
     rounded-2xl
     p-4
   "
-                  >
+                    >
 
-                    <div className="
+                      <div className="
   flex
   items-center
   justify-between
   gap-4
 ">
 
-                      <div className="
+                        <div className="
   flex
   flex-wrap
   items-center
@@ -1934,124 +1934,124 @@ return (
   font-medium
 ">
 
-                        <div className="w-[120px]">
-                          {report.reportDate || "-"}
-                        </div>
+                          <div className="w-[120px]">
+                            {report.reportDate || "-"}
+                          </div>
 
-                        <div className="w-[220px]">
-                          {report.siteName || "-"}
-                        </div>
+                          <div className="w-[220px]">
+                            {report.siteName || "-"}
+                          </div>
 
-                        <div className="w-[120px]">
-                          {report.userName || "-"}
-                        </div>
+                          <div className="w-[120px]">
+                            {report.userName || "-"}
+                          </div>
 
-                        <div className="w-[120px]">
+                          <div className="w-[120px]">
 
-                          会社
-                          {report.sections.length}
-                          件
+                            会社
+                            {report.sections.length}
+                            件
 
-                        </div>
+                          </div>
 
-                        <div className="
+                          <div className="
     w-[140px]
     font-bold
     text-right
   ">
 
-                          ¥
-                          {total.toLocaleString()}
+                            ¥
+                            {total.toLocaleString()}
+
+                          </div>
 
                         </div>
 
-                      </div>
 
-
-                      <div className="
+                        <div className="
   flex
   gap-2
 ">
 
-                        <button
+                          <button
 
-                          onClick={() =>
+                            onClick={() =>
 
-                            setSelectedReport(
+                              setSelectedReport(
 
-                              selectedReport === report
-                                ? null
-                                : report
+                                selectedReport === report
+                                  ? null
+                                  : report
 
-                            )
+                              )
 
-                          }
+                            }
 
-                          className="
+                            className="
       bg-sky-500
       text-white
       px-4
       py-2
       rounded-xl
     "
-                        >
+                          >
 
-                          詳細
+                            詳細
 
-                        </button>
+                          </button>
 
-                        <button
+                          <button
 
-                          onClick={() => {
+                            onClick={() => {
 
-                            setReportDate(
-                              report.reportDate
-                            );
+                              setReportDate(
+                                report.reportDate
+                              );
 
-                            setSiteName(
-                              report.siteName
-                            );
+                              setSiteName(
+                                report.siteName
+                              );
 
-                            setUserName(
-                              report.userName
-                            );
+                              setUserName(
+                                report.userName
+                              );
 
-                            setCompanySections(
-                              report.sections
-                            );
+                              setCompanySections(
+                                report.sections
+                              );
 
-                            setEditIndex(index);
+                              setEditIndex(index);
 
-                            setPage(
-                              "現場材料作成"
-                            );
+                              setPage(
+                                "現場材料作成"
+                              );
 
-                          }}
+                            }}
 
-                          className="
+                            className="
                         bg-amber-500
                         text-white
                         px-4
                         py-2
                         rounded-xl
                         "
-                        >
+                          >
 
-                          編集
+                            編集
 
-                        </button>
+                          </button>
 
-                        <button
+                          <button
 
-                          onClick={() =>
+                            onClick={() =>
 
-                            exportPDF(
-                              report
-                            )
+                              exportPDF(
+                                report
+                              )
 
-                          }
+                            }
 
-                          className="
+                            className="
     bg-rose-500
     text-white
     px-4
@@ -2059,23 +2059,23 @@ return (
     rounded-xl
   "
 
-                        >
+                          >
 
-                          PDF
+                            PDF
 
-                        </button>
+                          </button>
 
-                        <button
+                          <button
 
-                          onClick={() =>
+                            onClick={() =>
 
-                            exportExcel(
-                              report
-                            )
+                              exportExcel(
+                                report
+                              )
 
-                          }
+                            }
 
-                          className="
+                            className="
     bg-emerald-500
     text-white
     px-4
@@ -2083,83 +2083,83 @@ return (
     rounded-xl
   "
 
-                        >
+                          >
 
-                          Excel
+                            Excel
 
-                        </button>
+                          </button>
 
-                        <button
+                          <button
 
-                          onClick={async () => {
+                            onClick={async () => {
 
 
 
-                            if (
-                              !window.confirm(
-                                "本当に削除しますか？"
-                              )
-                            ) {
-                              return;
-                            }
+                              if (
+                                !window.confirm(
+                                  "本当に削除しますか？"
+                                )
+                              ) {
+                                return;
+                              }
 
-                            await deleteMaterialReport(report.id);
+                              await deleteMaterialReport(report.id);
 
-                            await loadMaterialReports();
+                              await loadMaterialReports();
 
-                            if (selectedReport === report) {
-                              setSelectedReport(null);
-                            }
+                              if (selectedReport === report) {
+                                setSelectedReport(null);
+                              }
 
-                          }}
+                            }}
 
-                          className="
+                            className="
       bg-red-500
       text-white
       px-4
       py-2
       rounded-xl
     "
-                        >
+                          >
 
-                          削除
+                            削除
 
-                        </button>
+                          </button>
+
+                        </div>
 
                       </div>
 
-                    </div>
-
-                    {selectedReport === report && (
-                      <div className="
+                      {selectedReport === report && (
+                        <div className="
     mt-4
     border-t
     pt-4
     space-y-4
   ">
 
-                        {report.sections.map(
-                          (section, sectionIndex) => (
+                          {report.sections.map(
+                            (section, sectionIndex) => (
 
-                            <div
-                              key={sectionIndex}
-                              className="
+                              <div
+                                key={sectionIndex}
+                                className="
             border
             rounded-2xl
             p-4
           "
-                            >
+                              >
 
-                              <div className="
+                                <div className="
             font-bold
             text-lg
             mb-3
           ">
-                                {section.companyName}
-                              </div>
+                                  {section.companyName}
+                                </div>
 
-                              <div
-                                className="
+                                <div
+                                  className="
     grid
     grid-cols-5
     gap-4
@@ -2168,93 +2168,93 @@ return (
     p-2
     rounded-xl
   "
-                              >
+                                >
 
-                                <div>材料名</div>
+                                  <div>材料名</div>
 
-                                <div>型番</div>
+                                  <div>型番</div>
 
-                                <div>数量</div>
+                                  <div>数量</div>
 
-                                <div>単価</div>
+                                  <div>単価</div>
 
-                                <div>合計</div>
+                                  <div>合計</div>
 
-                              </div>
-                              <div className="
+                                </div>
+                                <div className="
   text-right
   font-bold
   mt-3
 ">
 
-                                会社合計：
+                                  会社合計：
 
-                                ¥
+                                  ¥
 
-                                {section.rows
-                                  .reduce(
-                                    (total, row) =>
-                                      total +
-                                      (
-                                        Number(row.quantity || 0)
-                                        *
-                                        Number(row.price || 0)
-                                      ),
-                                    0
-                                  )
-                                  .toLocaleString()
-                                }
+                                  {section.rows
+                                    .reduce(
+                                      (total, row) =>
+                                        total +
+                                        (
+                                          Number(row.quantity || 0)
+                                          *
+                                          Number(row.price || 0)
+                                        ),
+                                      0
+                                    )
+                                    .toLocaleString()
+                                  }
 
-                              </div>
-                              {section.rows.map(
-                                (row, rowIndex) => (
+                                </div>
+                                {section.rows.map(
+                                  (row, rowIndex) => (
 
-                                  <div
-                                    key={rowIndex}
-                                    className="
+                                    <div
+                                      key={rowIndex}
+                                      className="
                   grid
                   grid-cols-5
                   gap-4
                   py-1
                   border-b
                 "
-                                  >
+                                    >
 
-                                    <div>
-                                      {row.materialName}
+                                      <div>
+                                        {row.materialName}
+                                      </div>
+
+                                      <div>
+                                        {row.size}
+                                      </div>
+
+                                      <div>
+                                        {row.quantity}
+                                      </div>
+
+                                      <div>
+                                        ¥{Number(row.price).toLocaleString()}
+                                      </div>
+
+                                      <div>
+                                        ¥{(
+                                          Number(row.quantity || 0)
+                                          *
+                                          Number(row.price || 0)
+                                        ).toLocaleString()}
+                                      </div>
+
                                     </div>
 
-                                    <div>
-                                      {row.size}
-                                    </div>
+                                  )
+                                )}
 
-                                    <div>
-                                      {row.quantity}
-                                    </div>
+                              </div>
 
-                                    <div>
-                                      ¥{Number(row.price).toLocaleString()}
-                                    </div>
+                            )
+                          )}
 
-                                    <div>
-                                      ¥{(
-                                        Number(row.quantity || 0)
-                                        *
-                                        Number(row.price || 0)
-                                      ).toLocaleString()}
-                                    </div>
-
-                                  </div>
-
-                                )
-                              )}
-
-                            </div>
-
-                          )
-                        )}
-
-                        <div className="
+                          <div className="
   text-right
   text-xl
   font-bold
@@ -2262,51 +2262,51 @@ return (
   pt-3
 ">
 
-                          総額：
+                            総額：
 
-                          ¥
+                            ¥
 
-                          {report.sections
-                            .reduce(
-                              (grandTotal, section) =>
-                                grandTotal +
-                                section.rows.reduce(
-                                  (sectionTotal, row) =>
-                                    sectionTotal +
-                                    (
-                                      Number(row.quantity || 0)
-                                      *
-                                      Number(row.price || 0)
-                                    ),
-                                  0
-                                ),
-                              0
-                            )
-                            .toLocaleString()
-                          }
+                            {report.sections
+                              .reduce(
+                                (grandTotal, section) =>
+                                  grandTotal +
+                                  section.rows.reduce(
+                                    (sectionTotal, row) =>
+                                      sectionTotal +
+                                      (
+                                        Number(row.quantity || 0)
+                                        *
+                                        Number(row.price || 0)
+                                      ),
+                                    0
+                                  ),
+                                0
+                              )
+                              .toLocaleString()
+                            }
+
+                          </div>
 
                         </div>
 
-                      </div>
+                      )}
 
-                    )}
-
-                  </div>
+                    </div>
 
 
-                );
-              }
+                  );
+                }
 
-            )}
+              )}
+
+          </div>
 
         </div>
 
-      </div>
+      )}
 
-    )}
+    </div>
 
-  </div>
-
-);
+  );
 
 }
