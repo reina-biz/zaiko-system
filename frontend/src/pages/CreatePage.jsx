@@ -30,7 +30,7 @@ export default function CreatePage({
 
   const [page, setPage] =
     useState("現場材料作成");
-    
+
   const [
     startMonth,
     setStartMonth
@@ -82,8 +82,8 @@ export default function CreatePage({
 
 
   const [
-    editIndex,
-    setEditIndex
+    editingReportId,
+    setEditingReportId
   ] = useState(null);
 
 
@@ -864,15 +864,16 @@ export default function CreatePage({
           onClick={() =>
             setPage("現場材料作成")
           }
-          className="
-            bg-emerald-500
-           text-white
-           py-2
-           w-28
-           rounded-2xl
-           font-semibold
-          text-sm
-          "
+          className={`
+  ${page === "現場材料作成"
+              ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
+              : "bg-emerald-500 text-white"}
+  py-2
+  w-28
+  rounded-2xl
+  font-semibold
+  text-sm
+`}
         >
           現場材料作成
         </button>
@@ -881,15 +882,16 @@ export default function CreatePage({
           onClick={() =>
             setPage("現場材料一覧")
           }
-          className="
-         bg-red-500
-         text-white
-         py-2
-         w-28
-         rounded-2xl
-         font-semibold
-         text-sm
-         "
+          className={`
+  ${page === "現場材料一覧"
+              ? "bg-red-100 text-red-800 border border-red-300"
+              : "bg-red-500 text-white"}
+  py-2
+  w-28
+  rounded-2xl
+  font-semibold
+  text-sm
+`}
         >
           現場材料一覧
         </button>
@@ -1109,10 +1111,10 @@ export default function CreatePage({
 
                 };
 
-                if (editIndex !== null) {
+                if (editingReportId !== null) {
 
                   await updateMaterialReport(
-                    materialReports[editIndex].id,
+                    editingReportId,
                     report
                   );
 
@@ -1151,7 +1153,7 @@ export default function CreatePage({
 
                 setUserName("");
 
-                setEditIndex(null);
+                setEditingReportId(null);
 
               }}
 
@@ -2020,7 +2022,7 @@ export default function CreatePage({
                                 report.sections
                               );
 
-                              setEditIndex(index);
+                              setEditingReportId(report.id);
 
                               setPage(
                                 "現場材料作成"
