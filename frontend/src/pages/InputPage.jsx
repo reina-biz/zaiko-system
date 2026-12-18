@@ -83,6 +83,7 @@ export default function InputPage({
       siteName,
       orderDate,
       [field]: value,
+      ...(siteName === "会社在庫" ? { used: 0 } : {}),
     };
 
     // 最後の行に入力したら30行追加
@@ -279,11 +280,20 @@ export default function InputPage({
             list="site-list"
             type="text"
             value={siteName}
-            onChange={(e) =>
-              setSiteName(
-                e.target.value
-              )
-            }
+            onChange={(e) => {
+              const value = e.target.value;
+              setSiteName(value);
+
+              if (value === "会社在庫") {
+                setRows((prev) =>
+                  prev.map((row) =>
+                    row.materialName?.trim()
+                      ? { ...row, used: 0 }
+                      : row
+                  )
+                );
+              }
+            }}
             className="w-[350px] border rounded-2xl px-4 py-3 bg-white"
           />
 
@@ -432,7 +442,7 @@ export default function InputPage({
               return;
             }
 
-            
+
 
           }}
           className="bg-sky-600 hover:bg-sky-700 text-white px-4 py-3 min-w-[95px] whitespace-nowrap rounded-2xl font-semibold transition"
