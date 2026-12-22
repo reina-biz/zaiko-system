@@ -132,3 +132,22 @@ export async function updateHistory(row) {
 
   return data;
 }
+
+// 会社在庫の使用数を一括で0にする
+export async function resetCompanyStockUsed() {
+  const { data, error } = await supabase
+    .from("history")
+    .update({ used: 0 })
+    .eq("siteName", "会社在庫")
+    .select("id");
+
+  if (error) {
+    console.error(error);
+    throw error;
+  }
+
+  console.log("更新件数:", data.length);
+  return data;
+}
+
+// 履歴更新

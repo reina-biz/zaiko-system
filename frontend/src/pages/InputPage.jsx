@@ -177,7 +177,7 @@ export default function InputPage({
     updatedRows[emptyIndex] = {
       ...updatedRows[index],
       quantity: "",
-      used: "",
+      used: siteName === "会社在庫" ? 0 : "",
     };
 
     setRows(updatedRows);
@@ -313,6 +313,7 @@ export default function InputPage({
                 ...EMPTY_ROW,
                 companyName,
                 orderDate,
+                used: siteName === "会社在庫" ? 0 : "",
               },
             ]);
           }}
@@ -383,11 +384,13 @@ export default function InputPage({
                     ? -Math.abs(parseNumber(row.quantity))
                     : parseNumber(row.quantity),
               used:
-                row.used === ""
-                  ? null
-                  : row.isReturn
-                    ? -Math.abs(parseNumber(row.used))
-                    : parseNumber(row.used),
+                siteName === "会社在庫"
+                  ? 0
+                  : row.used === ""
+                    ? null
+                    : row.isReturn
+                      ? -Math.abs(parseNumber(row.used))
+                      : parseNumber(row.used),
             }));
 
             try {
@@ -780,7 +783,8 @@ export default function InputPage({
                   <input
                     type="text"
                     inputMode="numeric"
-                    value={formatNumber(row.used)}
+                    value={siteName === "会社在庫" ? "0" : formatNumber(row.used)}
+                    disabled={siteName === "会社在庫"}
                     onChange={(e) =>
                       updateRow(
                         index,
